@@ -1,0 +1,152 @@
+{
+  "name": "structfill",
+  "displayName": "StructFill — C 结构体成员自动补全",
+  "description": "为 C 结构体变量一键补全全部成员，自动按等号对齐并让每个成员（含最后一个）带逗号；默认多行大括号，浮点默认 NAN，支持跨文件索引、typedef、嵌套结构体与占位符跳转。",
+  "version": "0.3.0",
+  "publisher": "local",
+  "author": "zzkluck",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzkluck/structfill.git"
+  },
+  "homepage": "https://github.com/zzkluck/structfill#readme",
+  "bugs": {
+    "url": "https://github.com/zzkluck/structfill/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Other"
+  ],
+  "keywords": [
+    "C",
+    "struct",
+    "designated initializer",
+    "member initialization",
+    "结构体",
+    "补全",
+    "等号对齐"
+  ],
+  "icon": "media/icon.png",
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:c",
+    "onLanguage:cpp",
+    "onCommand:structFill.triggerSuggest"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "structFill.triggerSuggest",
+        "title": "填充结构体成员初始化",
+        "category": "StructFill",
+        "enablement": "editorLangId == c || editorLangId == cpp"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "structFill.triggerSuggest",
+          "when": "editorLangId == c || editorLangId == cpp",
+          "group": "1_modification@9"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "StructFill",
+      "properties": {
+        "structFill.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "启用结构体成员自动补全。"
+        },
+        "structFill.snippetPlaceholders": {
+          "type": "boolean",
+          "default": true,
+          "description": "把每个成员的值做成可编辑占位符：接受补全后可直接输入新值，按 Tab 跳到下一个成员，按 Esc 保留默认值。等号对齐保持不变。"
+        },
+        "structFill.expandNestedAggregates": {
+          "type": "boolean",
+          "default": true,
+          "description": "递归展开按值嵌套的结构体/联合体成员，例如 .size = { .width  = 0, .height = 0, }。每个花括号组内部独立对齐等号，最后一项后都有逗号；指针成员始终默认为 NULL，不展开。"
+        },
+        "structFill.layout": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "singleLine",
+            "multiline"
+          ],
+          "enumDescriptions": [
+            "成员较多时自动换成多行；未达到阈值时使用单行。两种模式均对齐等号并在最后一项后加逗号。",
+            "始终生成单行初始化器，同一花括号组内仍对齐等号并在最后一项后加逗号。",
+            "默认。始终生成多行初始化器：左右大括号独占一行，每行一个成员、等号对齐，最后一项后也带逗号。"
+          ],
+          "default": "multiline",
+          "description": "生成的初始化器排版方式，默认 multiline：左右大括号独占行，成员逐行排列并带尾随逗号。无论单行还是多行，同一聚合层级的等号都会对齐，最后一个成员后都有逗号。"
+        },
+        "structFill.multilineThreshold": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 200,
+          "default": 4,
+          "description": "auto 排版下，生成的字段数达到此值时使用多行。"
+        },
+        "structFill.integerDefault": {
+          "type": "string",
+          "default": "0",
+          "description": "整数、枚举、位域等成员的默认值文本。"
+        },
+        "structFill.floatingDefault": {
+          "type": "string",
+          "default": "NAN",
+          "description": "浮点成员的默认值文本，默认 NAN。生成的 C 代码需包含 <math.h> 才能使用 NAN 宏。"
+        },
+        "structFill.pointerDefault": {
+          "type": "string",
+          "default": "NULL",
+          "description": "指针成员（包括函数指针）的默认值文本。"
+        },
+        "structFill.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**",
+            "**/build/**",
+            "**/dist/**",
+            "**/out/**"
+          ],
+          "description": "索引结构体定义时排除的 glob 模式。"
+        },
+        "structFill.maxFileSizeKB": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 10240,
+          "default": 2048,
+          "description": "跳过大于该大小（KB）的源文件。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && tsc -p tsconfig.test.json && node --test out-test/test/*.test.js",
+    "package": "vsce package --no-dependencies",
+    "test:integration": "npm run compile && tsc -p tsconfig.test.json && node scripts/run-integration.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "typescript": "^5.6.3"
+  }
+}
